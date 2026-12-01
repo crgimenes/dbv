@@ -54,6 +54,9 @@ type app struct {
 	// session only, a file in the state directory when someone misses it
 	sqlText string // the last :sql that ran, to edit again
 
+	lastClick   [2]int // the cell clicked last and when, for a double click
+	lastClickAt time.Time
+
 	history   map[string][]string
 	histFile  string // "" keeps the history in memory only (tests)
 	histAt    int    // len(history[prompt]) while typing a new line
@@ -65,6 +68,8 @@ const historyMax = 100
 const (
 	minW = 40
 	minH = 10
+
+	viewTop, viewLeft = 1, 2 // where paint puts a view, inside the frame
 )
 
 // statuser is a view with a line about where the cursor is, shown when
@@ -300,7 +305,11 @@ func (a *app) run() error {
 		if debugOut != nil {
 			view = fmt.Sprintf("%T", a.top()) // before the key: it may close the last view
 		}
-		a.handle(ev.Key)
+		if ev.Mouse != nil {
+			a.mouse(*ev.Mouse)
+		} else {
+			a.handle(ev.Key)
+		}
 		painted := debugNow()
 		if !a.quit {
 			a.paint()
@@ -384,7 +393,7 @@ func (a *app) paint() {
 	}
 	v := a.top()
 	kit.Frame(a.c, 0, 0, h-2, w, v.title())
-	v.draw(a, a.c, 1, 2, h-4, w-4)
+	v.draw(a, a.c, viewTop, viewLeft, h-4, w-4)
 	kit.Legend(a.c, h-2, 1, w-2, v.hints()...)
 	if a.menu != nil {
 		a.menu.draw(a.c, h-2, 1, w-2)
@@ -569,6 +578,11 @@ func withApp(start func(a *app) error) error {
 		return err
 	}
 	a := &app{t: t, c: screen.New(t.Size())}
+	err = t.Mouse(true)
+	if err != nil {
+		_ = t.Close()
+		return err
+	}
 	a.histFile, err = historyFile()
 	if err == nil {
 		a.history, err = readHistory(a.histFile)

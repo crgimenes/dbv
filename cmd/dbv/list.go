@@ -401,6 +401,8 @@ var listHelp = []string{
 	":table NAME   a new table, written in $EDITOR as CREATE TABLE",
 	"esc           clear the filter and the kind; then back (to the database menu)",
 	"^C ^Z ^L      quit, suspend (fg resumes), redraw",
+	"mouse         wheel moves, click picks, double click opens; Fn (Terminal.app)",
+	"              or Shift while dragging selects text in the terminal",
 }
 
 // vimKey reads h j k l as arrows and Ctrl-F Ctrl-B as pages, as vi and

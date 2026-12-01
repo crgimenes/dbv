@@ -1158,4 +1158,6 @@ var dataHelp = []string{
 	":export F.csv  every row of the filter (or .json), to a new file",
 	"esc q :q       back to the tables",
 	"^C ^Z ^L       quit, suspend (fg resumes), redraw",
+	"mouse          wheel moves (sideways: columns), click picks a cell, double",
+	"               click opens it; Fn (Terminal.app) or Shift selects text",
 }
