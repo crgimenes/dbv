@@ -362,3 +362,24 @@ func TestGoStruct(t *testing.T) {
 		}
 	}
 }
+
+// A partitioned parent holds no data: its size is the sum of its partitions.
+func TestPartitionedTableSize(t *testing.T) {
+	pg := testDB(t, "")
+	mustExec(t, pg, `DROP TABLE IF EXISTS dbv_part;
+		CREATE TABLE dbv_part (id int) PARTITION BY RANGE (id);
+		CREATE TABLE dbv_part_1 PARTITION OF dbv_part FOR VALUES FROM (0) TO (1000);
+		INSERT INTO dbv_part SELECT generate_series(0, 999)`)
+	t.Cleanup(func() { _ = pg.Exec(`DROP TABLE IF EXISTS dbv_part`) })
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	tables, err := pg.ListTablesAndViews(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tb := range tables {
+		if tb.Name == "dbv_part" && (tb.Size == "" || tb.Size == "0 bytes") {
+			t.Fatalf("partitioned table size = %q", tb.Size)
+		}
+	}
+}

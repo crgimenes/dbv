@@ -409,7 +409,10 @@ func (pg *Postgres) ListTablesAndViews(ctx context.Context) ([]TableInfo, error)
             WHEN 'm' THEN 'materialized view'
             ELSE c.relkind::text
         END AS table_type,
-        pg_size_pretty(pg_total_relation_size(c.oid)) AS table_size,
+        pg_size_pretty(CASE c.relkind
+            WHEN 'p' THEN (SELECT sum(pg_total_relation_size(t.relid)) FROM pg_partition_tree(c.oid) t)
+            ELSE pg_total_relation_size(c.oid)
+        END) AS table_size,
         (
             SELECT string_agg(a.attname, ', ' ORDER BY array_position(i.indkey::int2[], a.attnum))
             FROM pg_index i
